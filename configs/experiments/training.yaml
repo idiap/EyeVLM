@@ -1,0 +1,84 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Training of the fine-tuned models (LoRA, LLaMA-Factory, one H100) and merging of the adapters that later runs use
+# as merged models. The training settings are in configs/train/<config>.yaml (see configs/train/README.md); the
+# adapter is written to the config's output_dir (saves/Qwen/<model>/lora/<config>).
+# Order: train_gf_qwen8b -> merge_gf_qwen8b -> the FTspec stage-2 runs (train_ftspec_*), which train a new LoRA on
+# the merged GazeFollow model. Merge train_gf_qwen{2b,4b} and train_alld_* before evaluating them (finetuned.yaml).
+name: training
+paper: Tables 2, 3, 4, 6, 7, 9, 10
+
+slurm: {gpus: "h100:1", time: "08:00:00", cpus: 16, mem: 64G}
+
+templates:
+  train:
+    steps:
+      train:
+        command: [llamafactory-cli, train, "configs/train/{config}.yaml"]
+        style: kv  # args are key=value overrides of the config
+        env: train
+        args: {}
+  merge:
+    steps:
+      merge:
+        command: [llamafactory-cli, export]
+        style: cli
+        env: train
+        args:
+          model_name_or_path: "{base}"
+          adapter_name_or_path: "saves/Qwen/{model}/lora/{config}"
+          template: qwen3_vl_nothink
+          finetuning_type: lora
+          export_dir: "saves/Qwen/{model}/merged/{config}"
+
+smoke:  # 2 steps on 64 samples; nothing is written to saves/
+  steps:
+    train:
+      args: {output_dir: "{out}/adapter", max_steps: 2, max_samples: 64, save_steps: 1000000, logging_steps: 1,
+             report_to: none, overwrite_output_dir: true}
+    merge:
+      args: {export_dir: "{out}/merged"}
+
+runs:
+  # GazeFollow stage (FTspec stage 1, Table 9 sizes)
+  - name: "train_gf_{size}"
+    template: train
+    vars: {config: "qwen3vl{v}_ftspec_gazefollow"}
+    matrix:
+      size: {qwen8b: {vars: {v: 8b}}, qwen4b: {vars: {v: 4b}}, qwen2b: {vars: {v: 2b}}}
+  # Table 10: first N training rows
+  - name: "train_gf_qwen8b_n{n}"
+    template: train
+    vars: {config: "qwen3vl8b_gazefollow_n{n}"}
+    matrix:
+      n: {"1000": {}, "3000": {}, "5000": {}, "10000": {}, "50000": {}}
+  # FTspec stage 2, on the merged GazeFollow model (merge_gf_qwen8b first)
+  - name: "train_ftspec_{target}"
+    template: train
+    vars: {config: "qwen3vl8b_ftspec_{target}"}
+    matrix:
+      target: {vat: {}, childplay: {}, vat_sg: {}, childplay_sg: {}}
+  # AllD
+  - name: "train_{alld}"
+    template: train
+    vars: {config: "qwen3vl8b_{alld}"}
+    matrix:
+      alld: {alld_gfo: {}, alld_gfosg: {}}
+  # merges
+  - name: "merge_gf_{size}"
+    template: merge
+    vars: {config: "qwen3vl{v}_ftspec_gazefollow", base: "Qwen/{model}"}
+    matrix:
+      size:
+        qwen8b: {vars: {v: 8b, model: Qwen3-VL-8B-Instruct}}
+        qwen4b: {vars: {v: 4b, model: Qwen3-VL-4B-Instruct}}
+        qwen2b: {vars: {v: 2b, model: Qwen3-VL-2B-Instruct}}
+  - name: "merge_{alld}"
+    template: merge
+    vars: {config: "qwen3vl8b_{alld}", model: Qwen3-VL-8B-Instruct, base: Qwen/Qwen3-VL-8B-Instruct}
+    matrix:
+      alld: {alld_gfo: {}, alld_gfosg: {}}

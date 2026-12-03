@@ -1,0 +1,134 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Zero-shot prompt strategies of Qwen3-VL-8B (Table 1).
+#   gaze following on GazeFollow test: PrBase / PrCoTBase / PrCoTStruct (PrInContext-CoT: zero_shot_benchmark.yaml,
+#   run gf_qwen8b_gazefollow); social gaze on VAT test: the four prompts x LAEO / LAH / SA.
+# Settings are those of the paper runs (the reproducible reruns for gaze following).
+name: zero_shot_prompts
+paper: Table 1
+
+slurm: {gpus: "h100:1", time: "08:00:00", cpus: 16, mem: 64G}
+
+templates:
+  gf:
+    slurm: {gpus: "mig:1"}  # 40 GB H100 MIG slice (EYEVLM_GPU_MIG_TYPE); a full GPU where there are no slices
+    steps:
+      infer:
+        script: inference/vllm_infer_with_system_prompt.py
+        vllm: true
+        args:
+          model_name_or_path: Qwen/Qwen3-VL-8B-Instruct
+          dataset: gazefollow_test_coord_qwen_sharegpt
+          dataset_dir: data
+          template: qwen3_vl_nothink  # Qwen templates: 0-1000 coordinates
+          cutoff_len: 8192
+          max_samples: null
+          vllm_config: '{"dtype":"bfloat16","enforce_eager":false}'
+          save_name: "{out}/predictions.jsonl"
+          temperature: 0
+          top_p: 1.0
+          top_k: -1
+          max_new_tokens: 1024
+          enable_thinking: false
+          seed: 42
+          tensor_parallel_size: 1
+          batch_size: 256
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+          sys_prompt_file: prompts/sys_prompts.yaml
+          sys_prompt_name: "{prompt}"
+          incontext_file: prompts/inContext.json
+          force_full_incontext_examples: true
+          force_text_only_incontext_examples: false
+          force_incontext_num_examples: 2
+          max_num_seqs: 256
+      eval:
+        script: evaluation/evaluation-q1.py
+        env: train
+        args:
+          gt_json: data/gazefollow_test_coord_qwen_sharegpt.json
+          pred_json: "{out}/predictions.jsonl"
+          dataset: gazefollow
+          output: "{out}/metrics.json"
+          vis_dir: "{out}/vis"
+          num_vis: 100
+
+  sg:
+    slurm: {time: "05:00:00"}
+    steps:
+      infer:
+        script: inference/vllm_infer_social_gaze_with_system_prompt.py
+        vllm: true
+        args:
+          model_name_or_path: Qwen/Qwen3-VL-8B-Instruct
+          adapter_name_or_path: null
+          dataset: "vat_test_{task}_qwen_sharegpt_meta"
+          dataset_dir: data
+          template: qwen3_vl_nothink  # coordinate_format null: 0-1000 boxes for Qwen templates
+          cutoff_len: 4096
+          max_samples: null
+          vllm_config: '{"dtype":"bfloat16","enforce_eager":false,"gpu_memory_utilization":0.85}'
+          save_name: "{out}/vat_test_{task}_qwen_sharegpt.jsonl"
+          matrix_save_name: null
+          temperature: 0.0
+          top_p: 0.7
+          top_k: 50
+          max_new_tokens: 1024
+          repetition_penalty: 1.0
+          skip_special_tokens: true
+          default_system: null
+          enable_thinking: false
+          seed: 42
+          tensor_parallel_size: 1
+          pipeline_parallel_size: 1
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+          video_fps: 2.0
+          video_maxlen: 128
+          batch_size: 128
+          max_num_batched_tokens: null
+          max_num_seqs: 128
+          social_prompt: "{prompt}"
+          social_bbox_type: coordinates
+          social_output_mode: probability
+          social_task: "{task}"
+          coordinate_format: null
+          social_incontext_examples_dir: prompts/social_incontext_examples
+          debug_mm: false
+          debug_mm_samples: 1
+          debug_mm_dump_path: "{out}/debug_mm.json"
+          disable_custom_all_reduce: false
+      eval:
+        script: evaluation/evaluation-SG-pair.py
+        env: train
+        args:
+          pred_dir: "{out}"
+          gt_dir: data
+          gt_suffix: _meta
+          output_dir: "{out}/metrics"
+          vis_dir: "{out}/vis"
+          num_vis: 100
+          datasets: [vat]
+          tasks: ["{task}"]
+
+runs:
+  - name: "gf_qwen8b_{prompt_key}"
+    template: gf
+    matrix:
+      prompt_key:
+        prbase: {vars: {prompt: PrBase}}
+        prcotbase: {vars: {prompt: PrCoTBase}}
+        prcotstruct: {vars: {prompt: PrCoTStruct}}
+  - name: "sg_qwen8b_vat_{prompt_key}_{task}"
+    template: sg
+    matrix:
+      prompt_key:
+        prbase: {vars: {prompt: PrBase}}
+        prcotbase: {vars: {prompt: PrCoTBase}}
+        prcotstruct: {vars: {prompt: PrCoTStruct}}
+        princontext: {vars: {prompt: PrInContext-CoT}}
+      task: {laeo: {}, lah: {}, sa: {}}

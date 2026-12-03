@@ -1,0 +1,470 @@
+{
+ "description": "Every dataset file behind a paper result (training, SG checkpoint selection, evaluation). Files live in <artifact root>/data; their dataset_info entries are identical in this worktree and the original workspace.",
+ "datasets": [
+  {
+   "dataset": "childplay_test_coord_qwen_gaze_sharegpt",
+   "file": "childplay_test_coord_qwen_gaze_sharegpt.json",
+   "split": "test",
+   "rows": 21390,
+   "sha256": "37f32a5e9e9d201d234dcb54e2dcde655ab58ef91985e913aaec41752556037b",
+   "dataset_info": {
+    "file_name": "childplay_test_coord_qwen_gaze_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_test_coord_qwen_inout_sharegpt",
+   "file": "childplay_test_coord_qwen_inout_sharegpt.json",
+   "split": "test",
+   "rows": 22649,
+   "sha256": "93e90297f752279cd42162e1243c4d737a13340b8228f62c5e4452b85fc83128",
+   "dataset_info": {
+    "file_name": "childplay_test_coord_qwen_inout_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_test_coord_qwen_sharegpt",
+   "file": "childplay_test_coord_qwen_sharegpt.json",
+   "split": "test",
+   "rows": 22649,
+   "sha256": "fb97d5614b94d1cffa3fe8c5e24f8e14c006e88be98e801fb2cd8d3bac71ea54",
+   "dataset_info": {
+    "file_name": "childplay_test_coord_qwen_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_test_laeo_qwen_sharegpt_meta",
+   "file": "childplay_test_laeo_qwen_sharegpt_meta.json",
+   "split": "test",
+   "rows": 852,
+   "sha256": "69c869b1a80fb5fcba87888fb5e8763f0f4b97ec403d4ee8ab24bd43658da7b3",
+   "dataset_info": {
+    "file_name": "childplay_test_laeo_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_test_lah_qwen_sharegpt_meta",
+   "file": "childplay_test_lah_qwen_sharegpt_meta.json",
+   "split": "test",
+   "rows": 4396,
+   "sha256": "bc12b1a98ae8def9e81d17fcf3dba578db97528563a2880132b835447829a6d6",
+   "dataset_info": {
+    "file_name": "childplay_test_lah_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_test_sa_qwen_sharegpt_meta",
+   "file": "childplay_test_sa_qwen_sharegpt_meta.json",
+   "split": "test",
+   "rows": 1076,
+   "sha256": "f404f3340dcb2febc4d7dffd99f8cf29660c9c0683d60570551631850ffef226",
+   "dataset_info": {
+    "file_name": "childplay_test_sa_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_train_coord_qwen_gaze_sharegpt",
+   "file": "childplay_train_coord_qwen_gaze_sharegpt.json",
+   "split": "train",
+   "rows": 59023,
+   "sha256": "3488cb192f23d16e8b1999643f6d9e60432184a25d9ebac00aacaf3dfdf8e340",
+   "dataset_info": {
+    "file_name": "childplay_train_coord_qwen_gaze_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_train_coord_qwen_inout_sharegpt",
+   "file": "childplay_train_coord_qwen_inout_sharegpt.json",
+   "split": "train",
+   "rows": 63089,
+   "sha256": "b8e794ad1fb07ee320517d8f3f504c6e239072decf971598fd2e582199e70b36",
+   "dataset_info": {
+    "file_name": "childplay_train_coord_qwen_inout_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_train_laeo_qwen_sharegpt_meta",
+   "file": "childplay_train_laeo_qwen_sharegpt_meta.json",
+   "split": "train",
+   "rows": 8500,
+   "sha256": "79ec2c17aecad6c3cbfb188b0710e55303ef8e63fda1c3706fc12cee75f1f794",
+   "dataset_info": {
+    "file_name": "childplay_train_laeo_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_train_lah_qwen_sharegpt_meta",
+   "file": "childplay_train_lah_qwen_sharegpt_meta.json",
+   "split": "train",
+   "rows": 31424,
+   "sha256": "33f74e80fb2fde753892926c844bc92c33816efbf35d0430a1e4ad2d337b7c86",
+   "dataset_info": {
+    "file_name": "childplay_train_lah_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_train_sa_qwen_sharegpt_meta",
+   "file": "childplay_train_sa_qwen_sharegpt_meta.json",
+   "split": "train",
+   "rows": 3392,
+   "sha256": "74c23eb5ad5e8f6b7a9d92587ccc4ba43bfa2c6d06a5ac91185a7e9d1df610be",
+   "dataset_info": {
+    "file_name": "childplay_train_sa_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_val_laeo_qwen_sharegpt_meta",
+   "file": "childplay_val_laeo_qwen_sharegpt_meta.json",
+   "split": "val",
+   "rows": 344,
+   "sha256": "ff0f4ac2ffdba8aef9ab84892933b339c400426ea918733320f4643de3378101",
+   "dataset_info": {
+    "file_name": "childplay_val_laeo_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_val_lah_qwen_sharegpt_meta",
+   "file": "childplay_val_lah_qwen_sharegpt_meta.json",
+   "split": "val",
+   "rows": 3210,
+   "sha256": "2b859bb1d5ffc3f10cfb5a49df5987cd6765f96c86c122684f0dcd2e39f089a3",
+   "dataset_info": {
+    "file_name": "childplay_val_lah_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "childplay_val_sa_qwen_sharegpt_meta",
+   "file": "childplay_val_sa_qwen_sharegpt_meta.json",
+   "split": "val",
+   "rows": 1132,
+   "sha256": "4d214c998fcb204efc7f419722822e3b6b194ab274b376b81027a46c506421cd",
+   "dataset_info": {
+    "file_name": "childplay_val_sa_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "gazefollow_test_coord_qwen_gaze_sharegpt",
+   "file": "gazefollow_test_coord_qwen_gaze_sharegpt.json",
+   "split": "test",
+   "rows": 4782,
+   "sha256": "36148fc03dac9753706c8de49ac81f41db8a0674ba66383d52c9ec627e6e5ae4",
+   "dataset_info": {
+    "file_name": "gazefollow_test_coord_qwen_gaze_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "gazefollow_test_coord_qwen_sharegpt",
+   "file": "gazefollow_test_coord_qwen_sharegpt.json",
+   "split": "test",
+   "rows": 4782,
+   "sha256": "be14ea1b70b4e5b79e39c07be13e73254a4f78374c8efb5a4016a2767eb970c8",
+   "dataset_info": {
+    "file_name": "gazefollow_test_coord_qwen_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "gazefollow_train_coord_qwen_gaze_sharegpt",
+   "file": "gazefollow_train_coord_qwen_gaze_sharegpt.json",
+   "split": "train",
+   "rows": 108955,
+   "sha256": "0a76c2758ae526747fb2800d20525b32160075f7e04c8742b85bff1c38c8f86c",
+   "dataset_info": {
+    "file_name": "gazefollow_train_coord_qwen_gaze_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_test_coord_qwen_gaze_sharegpt",
+   "file": "vat_test_coord_qwen_gaze_sharegpt.json",
+   "split": "test",
+   "rows": 20655,
+   "sha256": "e8a95551e00c74285839130380afff987d583f63666a308dadb15a607f55efe2",
+   "dataset_info": {
+    "file_name": "vat_test_coord_qwen_gaze_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_test_coord_qwen_inout_sharegpt",
+   "file": "vat_test_coord_qwen_inout_sharegpt.json",
+   "split": "test",
+   "rows": 31978,
+   "sha256": "a1267f599fd59a48402cc39fbd3e86d380950598a5a1e9ed0c1fec95293d479f",
+   "dataset_info": {
+    "file_name": "vat_test_coord_qwen_inout_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_test_coord_qwen_sharegpt",
+   "file": "vat_test_coord_qwen_sharegpt.json",
+   "split": "test",
+   "rows": 31978,
+   "sha256": "867768f5f0642a6bcb40525a1147b2a16da74aee5258b2b5eee494bc223815a3",
+   "dataset_info": {
+    "file_name": "vat_test_coord_qwen_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_test_laeo_qwen_sharegpt_meta",
+   "file": "vat_test_laeo_qwen_sharegpt_meta.json",
+   "split": "test",
+   "rows": 3748,
+   "sha256": "5049a2965cd90b91d425cd0a3b475eaa1ba7d4adea5a4b90dccdc5160323b516",
+   "dataset_info": {
+    "file_name": "vat_test_laeo_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_test_lah_qwen_sharegpt_meta",
+   "file": "vat_test_lah_qwen_sharegpt_meta.json",
+   "split": "test",
+   "rows": 9472,
+   "sha256": "882072f270965ca6bd86372ba30870fa9a0a7944d62b1d6b4f46092f3c1c9981",
+   "dataset_info": {
+    "file_name": "vat_test_lah_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_test_sa_qwen_sharegpt_meta",
+   "file": "vat_test_sa_qwen_sharegpt_meta.json",
+   "split": "test",
+   "rows": 3916,
+   "sha256": "beeb711191ee6a2973e15b44407067b386aa52ad5471c48c48e20be1b922a038",
+   "dataset_info": {
+    "file_name": "vat_test_sa_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_train_coord_qwen_gaze_sharegpt",
+   "file": "vat_train_coord_qwen_gaze_sharegpt.json",
+   "split": "train",
+   "rows": 28531,
+   "sha256": "19baa9c956c2f4080434992c03d1126d58a21acd7be21872b43e54fce883850c",
+   "dataset_info": {
+    "file_name": "vat_train_coord_qwen_gaze_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_train_coord_qwen_inout_sharegpt",
+   "file": "vat_train_coord_qwen_inout_sharegpt.json",
+   "split": "train",
+   "rows": 41946,
+   "sha256": "5dc25b882cdc7dd6360791de828f53786c82b8243ed456ad0e10050d3eb831ae",
+   "dataset_info": {
+    "file_name": "vat_train_coord_qwen_inout_sharegpt.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_train_laeo_qwen_sharegpt_meta",
+   "file": "vat_train_laeo_qwen_sharegpt_meta.json",
+   "split": "train",
+   "rows": 13888,
+   "sha256": "bb61e2efddbc860cc35d6194560012e7564d479980d52f45a70bd7615ac8a61f",
+   "dataset_info": {
+    "file_name": "vat_train_laeo_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_train_lah_qwen_sharegpt_meta",
+   "file": "vat_train_lah_qwen_sharegpt_meta.json",
+   "split": "train",
+   "rows": 37994,
+   "sha256": "2cadce67dd538f633b922874fd0f821e752c7689622f24572571fbed4df96e8a",
+   "dataset_info": {
+    "file_name": "vat_train_lah_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_train_sa_qwen_sharegpt_meta",
+   "file": "vat_train_sa_qwen_sharegpt_meta.json",
+   "split": "train",
+   "rows": 17212,
+   "sha256": "0a3dbabab517f3258b9a76727ae74e811f8527e59cf9c229797132bd2144539f",
+   "dataset_info": {
+    "file_name": "vat_train_sa_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_val_laeo_qwen_sharegpt_meta",
+   "file": "vat_val_laeo_qwen_sharegpt_meta.json",
+   "split": "val",
+   "rows": 600,
+   "sha256": "e24464ab7071a93945f96e05a5ff02a110281b8b612a5ede735c53f3d414534a",
+   "dataset_info": {
+    "file_name": "vat_val_laeo_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_val_lah_qwen_sharegpt_meta",
+   "file": "vat_val_lah_qwen_sharegpt_meta.json",
+   "split": "val",
+   "rows": 1484,
+   "sha256": "0920953c570e8f7aad94d6df383b48bd6b2901640110dc3bb6365f2db2f230e8",
+   "dataset_info": {
+    "file_name": "vat_val_lah_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  },
+  {
+   "dataset": "vat_val_sa_qwen_sharegpt_meta",
+   "file": "vat_val_sa_qwen_sharegpt_meta.json",
+   "split": "val",
+   "rows": 60,
+   "sha256": "35139f5a122a8043f398ef2c92ef3302c563d8b754d525fe6894f61f0f3d3cc6",
+   "dataset_info": {
+    "file_name": "vat_val_sa_qwen_sharegpt_meta.json",
+    "formatting": "sharegpt",
+    "columns": {
+     "messages": "conversations",
+     "images": "images"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+prompt:
+    # Task description and CoT inquiries shared by the prompts
+    task_description: |
+      You are a vision assistant specializing in **human gaze analysis**. Your task is to analyze an input image and determine **where a person of interest is looking at**. You must output two things:
+      - **inout**: a float number in [0,1] estimating how likely the person's gaze target lies within the current image area.
+      - **gaze_point** the (x,y) image coordinates of the person's point of attention (that is their gaze point). The origin (0,0) corresponds to the top-left corner. x increases to the right, y increases downward.
+
+      Note that you **must always provide a gaze point, even if you believe the person is looking outside the image**.
+
+    cot_inquiries: |
+      **In order to achieve your task, you can first do a step-by-step analysis**. Your entire response, including reasoning and final answer, must not exceed 1000 tokens and avoid repetition.
+      For instance, you can do the following:
+      1. Describe what is happening in the image.
+      2. Identify the activity or activities in which the person of interest is engaged in.
+      3. Determine the direction of gaze of the person of interest. Analyze the orientation of their head and eyes (if visible) to infer their gaze direction.
+      4. Identify and locate all plausible gaze targets (objects and/or persons) in the image that are visible to the person of interest, that is, that are within their field-of-view. Evaluate as well whether the person of interest is looking at something that is within the image area, or outside the image area.
+      5. Describe the spatial relationships between the person of interest and each of these plausible gaze targets.
+      6. Based on the scene context and information above, estimate how possible the person of interest is looking inside the frame and which plausible gaze target is the person of interest most likely looking at regardless of whether it is inside or outside the frame.
+      7. Using your reasoning, provide the requested outputs (inout and gaze_point).
+
+    # Paper prompts (Table 1): PrBase, PrCoTBase, PrCoTStruct, PrInContext-CoT
+    PrBase: |
+      ${prompt.task_description}
+      The person of interest is identified by the **bounding box coordinates** of their head in the user's input.
+
+      ### Input/Output Format:
+      - **Input:** An image followed by a set of **bounding box coordinates** of the head of the person of interest.
+      - **Output:** Report in JSON format:
+        - **inout**: the probability of looking inside the frame;
+        - **gaze_point** the estimated gaze point coordinates.
+
+      **Required Output Format:**
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": <0.0-1.0>,"gaze_point": [x, y]}
+      ]
+      ```
+
+    PrCoTBase: |
+      ${prompt.task_description}
+      The person of interest is identified by the **bounding box coordinates** of their head in the user's input.
+
+      **In order to achieve your task, you can first do a step-by-step analysis.**
+
+      ### Input/Output Format:
+      - **Input:** An image followed by a set of **bounding box coordinates** of the head of the person of interest.
+      - **Output:** Report in JSON format:
+        - **inout**: the probability of looking inside the frame;
+        - **gaze_point** the estimated gaze point coordinates.
+
+      **Required Output Format:**
+      ### Reasoning ###
+      <Your step-by-step reasoning here>
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": <0.0-1.0>, "gaze_point": [x, y]}
+      ]
+      ```
+
+    PrCoTStruct: |
+      ${prompt.task_description}
+      The person of interest is identified by the **bounding box coordinates** of their head in the user's input.
+
+      ${prompt.cot_inquiries}
+
+      ### Input/Output Format:
+      - **Input:** An image followed by a set of **bounding box coordinates** of the head of the person of interest.
+      - **Output:** Report in JSON format:
+        - **inout**: the probability of looking inside the frame;
+        - **gaze_point** the estimated gaze point coordinates.
+
+      **Required Output Format:**
+      ### Reasoning ###
+      <Your step-by-step reasoning here>
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": <0.0-1.0>, "gaze_point": [x, y]}
+      ]
+      ```
+
+    PrInContext-CoT: |
+      ${prompt.task_description}
+      The person of interest is identified by the **bounding box coordinates** of their head in the user's input.
+
+      **In order to achieve your task, you can first do a step-by-step analysis.** Your entire response, including reasoning and final answer, must not exceed 1000 tokens.
+
+      ### Input/Output Format:
+      - **Input:** An image followed by a set of **bounding box coordinates** of the head of the person of interest.
+      - **Output:** Report in JSON format:
+        - **inout**: the probability of looking inside the frame;
+        - **gaze_point** the estimated gaze point coordinates.
+
+      **Required Output Format:**
+      ### Reasoning ###
+      <Your step-by-step reasoning here>
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": <0.0-1.0>, "gaze_point": [x, y]}
+      ]
+      ```
+
+      To help you understand how to do the analysis, I provide you with two examples:
+
+    # Answers of the two in-context examples per dataset (images: prompts/inContext.json)
+    example1_gazefollow: |
+      ### Reasoning ###
+      1. The image shows a café or casual dining setting with two people sitting at a table. The person of interest is the woman on the left, identified by the provided head bounding box.
+      2. Her head and upper body are turned toward the right side of the image, which indicates that her attention is directed toward the man beside her or toward an object near him.
+      3. Her visible facial orientation suggests a rightward gaze rather than a downward look at the table or an upward look toward the background shelves. This makes the interaction area on the right side of the image the most likely region of attention.
+      4. Within that rightward region, the most plausible gaze targets are the man’s face and the large white cup he is holding. The cup is the stronger candidate because it is visually salient, close to her line of sight, and central to the man’s ongoing action, while his face is partly occluded by the cup. By contrast, other objects such as the glass on the table or the background shelves are less likely because they are either lower than her apparent line of sight or less relevant to the immediate interaction.
+      5. Therefore, the most likely gaze target is the large white cup on the right side of the image. Since this target is clearly inside the frame, the probability of looking inside the image should be high.
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": 1.0, "gaze_point": [0.81, 0.24]}
+      ]
+      ```
+
+    example2_gazefollow: |
+      ### Reasoning ###
+      1. The image shows a field sport scene with several players. The person of interest is the player in red at the center, identified by the given head bounding box.
+      2. His body is moving forward, but his head is turned toward the left side of the image. His face orientation suggests that his attention is not on the ground directly below him or on the distant players in the background.
+      3. The most visually salient object in the direction of his head and eyes is the small ball on the left side of the image. It is close to him, in front of his hurley, and consistent with the ongoing action.
+      4. Other possible targets, such as the nearby teammate behind him or the player in blue on the right, are less likely because they are not aligned with his apparent line of sight. The ball is much more consistent with both the sports context and his immediate action.
+      5. The ball is clearly inside the frame, so the probability that he is looking inside the image is very high.
+      6. Therefore, the most plausible gaze target is the ball on the left side of the image, with the gaze point placed near its center.
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": 1.0, "gaze_point": [0.14, 0.23]}
+      ]
+      ```
+
+    example1_vat: |
+      ### Reasoning ###
+      1. The image shows a staged indoor scene with two people: a woman seated on the left holding a clipboard, and a man seated on a couch near the center. The person of interest is the woman on the left, identified by the provided head bounding box.
+      2. Her head is turned toward the right side of the image rather than straight down toward her lap. This indicates that her attention is directed toward the interaction area between herself and the man.
+      3. The main plausible gaze targets within her field of view are the clipboard in her hands and the man sitting on the couch. Both are nearby and relevant to the scene.
+      4. The clipboard is lower and closer to her torso, but her face orientation appears more rightward than downward. This makes the clipboard a weaker candidate than the man.
+      5. The man is leaning toward her and occupies the most salient position along her likely line of sight. In a conversational stage scene, it is natural that she would attend to the other person rather than to the background or empty space.
+      6. Therefore, the most plausible gaze target is the man’s face or upper head region. Since this target is clearly inside the image, the probability of looking inside the frame is high.
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": 1.0, "gaze_point": [0.40, 0.50]}
+      ]
+      ```
+
+    example2_vat: |
+      ### Reasoning ###
+      1. The image shows a formal hearing scene. The person of interest is the man at the center, identified by the provided head bounding box.
+      2. His head is mostly oriented forward, with a slight turn toward the left side of the image. His eyes also appear directed forward and slightly upward rather than down toward the desk or sideways toward the nearby people.
+      3. The main plausible gaze targets are the microphone and papers in front of him, the visible audience members around him, or a questioner/listener positioned across from him outside the camera view.
+      4. The desk objects are unlikely because his gaze is clearly elevated above the tabletop. The nearby audience members in the frame are also less likely because his face is not turned strongly enough toward either side.
+      5. In a hearing context, the most plausible target is someone speaking to him or listening to him from across the room, in front of him and slightly to his right. That direction places the gaze target just above the upper left region of the frame rather than on any visible person inside the image.
+      6. Therefore, the gaze is more likely directed outside the frame, near the upper left corner.
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": 0.0, "gaze_point": [0.0, 0.10]}
+      ]
+      ```
+
+    example1_childplay: |
+      ### Reasoning ###
+      1. The image shows a baby sitting on a bed and an adult woman leaning forward on the right side of the image. The person of interest is the baby, identified by the provided head bounding box.
+      2. The baby’s head is turned clearly toward the right side of the image. The face is in profile, which indicates that the baby’s attention is directed toward the woman rather than toward the toys on the bed or the background.
+      3. The main plausible gaze targets inside the baby’s field of view are the woman’s face, the hanging toy above the bed, and the toys spread across the blanket. Among these, the woman is the most socially salient target and is directly aligned with the baby’s head orientation.
+      4. The baby does not appear to be looking upward toward the hanging toy, since the head is not tilted upward enough. The baby also does not appear to be looking downward at the toys on the bed, because the gaze direction is more horizontal than downward.
+      5. The woman is leaning toward the baby and seems engaged in direct interaction. In this kind of social scene, it is very likely that the baby is looking at the woman’s face, especially her eye or upper face region.
+      6. Therefore, the most plausible gaze target is the woman’s face. This target is clearly inside the frame, so the probability of looking inside the image should be high.
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": 1.0, "gaze_point": [0.65, 0.39]}
+      ]
+      ```
+
+    example2_childplay: |
+      1. The image shows a young child sitting at a table with an orange toy in front. The person of interest is the child, identified by the provided head bounding box.
+      2. The child’s head is turned clearly to the right, and the eyes are also directed rightward. This indicates that the child’s attention is focused on the right side of the scene rather than on the table area.
+      3. Based on the head pose and eye direction, the child’s field of view lies mainly in the rightward region. Within that region, there is no clear and salient in-frame object that serves as an obvious gaze target.
+      4. The toy is lower than the apparent line of sight, the raised hand is not aligned with the forward gaze direction, and the partially visible person on the far left is outside the child’s main field of view. Therefore, none of these is a strong candidate target.
+      5. Since the child appears to be looking toward a region with no clear in-frame target, the gaze is more likely directed at something just outside the frame on the right.
+      6. Therefore, the probability of looking inside the frame should be low, and the gaze point is placed slightly beyond the right image boundary.
+
+      ### Gaze Point ###
+      ```json
+      [
+        {"inout": 0.0, "gaze_point": [1.0, 0.40]}
+      ]
+      ```

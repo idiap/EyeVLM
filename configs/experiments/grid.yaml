@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Grid localization (Table 12): zero-shot Qwen3-VL-8B picks the grid cell of the gaze target on GazeFollow test,
+# for grids of 2x2 to 32x32 (prompts/gazefollow_grid_prbase.yaml; cells labelled by letters, nothing drawn on the
+# image, head box as 0-1000 text).
+name: grid
+paper: Table 12
+
+slurm: {gpus: "mig:1", time: "08:00:00", cpus: 16, mem: 64G}
+
+steps:
+  infer:
+    script: inference/vllm_infer_with_system_prompt.py
+    vllm: true
+    args:
+      model_name_or_path: Qwen/Qwen3-VL-8B-Instruct
+      dataset: gazefollow_test_coord_qwen_sharegpt
+      dataset_dir: data
+      template: qwen3_vl_nothink
+      cutoff_len: 8192
+      max_samples: null
+      vllm_config: '{"dtype":"bfloat16","enforce_eager":false}'
+      save_name: "{out}/predictions.jsonl"
+      temperature: 0
+      top_p: 1.0
+      top_k: -1
+      max_new_tokens: 128
+      enable_thinking: false
+      seed: 42
+      tensor_parallel_size: 1
+      batch_size: 256
+      image_max_pixels: 200704
+      image_min_pixels: 200704
+      sys_prompt_file: prompts/gazefollow_grid_prbase.yaml
+      sys_prompt_name: "PrBase-Grid{n}"
+      incontext_file: prompts/inContext.json
+      force_full_incontext_examples: false
+      force_text_only_incontext_examples: false
+      force_incontext_num_examples: 2  # unused: the grid prompts have no in-context examples
+      max_num_seqs: 256
+  eval:
+    module: evaluation.gazefollow_grid
+    style: cli
+    env: train
+    args:
+      gt-json: data/gazefollow_test_coord_qwen_sharegpt.json
+      pred-json: "{out}/predictions.jsonl"
+      grid-size: "{n}"
+      output: "{out}/metrics.json"
+
+runs:
+  - name: "qwen8b_grid{n}"
+    matrix:
+      n: {"2": {}, "4": {}, "8": {}, "10": {}, "16": {}, "32": {}}

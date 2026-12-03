@@ -1,0 +1,25 @@
+{
+  "dataset": "vat",
+  "task": "lah",
+  "label": 0,
+  "pair_index": 0,
+  "person_ids": [
+    0,
+    2
+  ],
+  "head_bboxes": [
+    [
+      0.17460937798023224,
+      0.04027777910232544,
+      0.373046875,
+      0.3930555582046509
+    ],
+    [
+      0.66015625,
+      0.15555556118488312,
+      1.0031249523162842,
+      0.7652778029441833
+    ]
+  ],
+  "image": "data/raw/videoattentiontarget/images/Interview_at_the_Oscars/11988_12348/00012183.jpg"
+}

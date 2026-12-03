@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# MTGS social gaze post-processing on the balanced social gaze test sets (CPU). Inputs: the MTGS-DINO-static prediction
+# pickle from the official MTGS repository (https://github.com/idiap/MTGS; checked by SHA-256; MTGS_PREDICTIONS_DIR in configs/site.env) and the test tables of
+# EyeVLM-Data Balanced-Subset/ (EYEVLM_DATA_DIR; only their frame paths are read). This is a
+# re-runnable baseline: the MTGS cells of Tables 3 and 4 were computed with the official MTGS code (LAH and LAEO from
+# its post-processing, SA from its decoder output).
+name: mtgs_baseline
+paper: Tables 3, 4 (baseline)
+
+slurm: {gpus: null, time: "01:00:00", cpus: 4, mem: 16G}
+
+runs:
+  - name: vat_childplay
+    steps:
+      postprocess:
+        script: evaluation/evaluate_mtgs_social_postprocessing.py
+        env: train
+        args:
+          experiment: {name: mtgs_social_postprocessing_vat_childplay, split: test, deterministic: true}
+          input:
+            prediction_pickle: "${MTGS_PREDICTIONS_DIR}/mtgs_dino_static_predictions.pkl"
+            expected_prediction_sha256: f61d9aaa288866d8c18d9aa2db8f30a161564531718b11ff843e4fd8265517c8
+            annotation_root: "${EYEVLM_DATA_DIR}/Balanced-Subset"  # .parquet tables (sampled .h5 files also work)
+            datasets:
+              - name: ChildPlay
+                pickle_label: childplay
+                annotation_files: {lah: childplay_test_lah_sampled.parquet, laeo: childplay_test_laeo_sampled.parquet,
+                             coatt: childplay_test_coatt_sampled.parquet}
+              - name: VAT
+                pickle_label: videoattentiontarget
+                annotation_files: {lah: vat_test_lah_sampled.parquet, laeo: vat_test_laeo_sampled.parquet,
+                             coatt: vat_test_coatt_sampled.parquet}
+            tasks: [lah, laeo, coatt]
+          selection:
+            strict_key: [dataset, path]
+            missing_policy: temporal_prefix_only
+            allowed_temporal_prefix_offsets: [3, 6]
+          postprocessing:
+            labels_source: prediction_pickle
+            dummy_person_index: 0
+            bbox_boundary: strict
+            coatt_score: (sqrt(2)-distance)/sqrt(2)
+            coatt_threshold_selection: maximize_f1_on_evaluation_split
+            coatt_threshold_comparison: score_greater_than_or_equal
+            coatt_threshold_tie_break: lowest_threshold
+          output:
+            metrics_json: "{out}/metrics.json"
+            selection_manifest_json: "{out}/selection_manifest.json"

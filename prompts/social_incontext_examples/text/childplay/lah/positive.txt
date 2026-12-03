@@ -1,0 +1,6 @@
+1. The image shows a child and an adult seated across from each other at a table with toys.
+2. Person A is the adult woman on the right; person B is the child on the left.
+3. Person A’s head is turned leftward, directly toward the child across the table.
+4. The child is the most salient and likely gaze target in Person A’s line of sight.
+5. Nearby objects on the table are lower than Person A’s apparent eye line and are less likely targets.
+6. Therefore, person A appears to be looking at person B.

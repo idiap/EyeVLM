@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Training data scale (Table 10): Qwen3-VL-8B LoRAs trained on the first N GazeFollow training rows
+# (training.yaml, runs train_gf_qwen8b_n*), applied at inference time to the base model, on GazeFollow test.
+# The "Full" row is gf_qwen8b_ftspec_gazefollow of finetuned.yaml.
+name: data_scale
+paper: Table 10
+
+slurm: {gpus: "mig:1", time: "08:00:00", cpus: 16, mem: 64G}
+
+steps:
+  infer:
+    script: inference/vllm_infer_without_system_prompt.py
+    vllm: true
+    args:
+      model_name_or_path: Qwen/Qwen3-VL-8B-Instruct
+      adapter_name_or_path: "saves/Qwen/Qwen3-VL-8B-Instruct/lora/qwen3vl8b_gazefollow_n{n}"
+      dataset: gazefollow_test_coord_qwen_gaze_sharegpt
+      dataset_dir: data
+      template: qwen3_vl_nothink
+      cutoff_len: 4096
+      max_samples: null
+      vllm_config: '{"dtype":"bfloat16","enforce_eager":false}'
+      save_name: "{out}/predictions.jsonl"
+      matrix_save_name: null
+      temperature: 0
+      top_p: 1.0
+      top_k: -1
+      max_new_tokens: 512
+      repetition_penalty: 1.0
+      skip_special_tokens: true
+      default_system: null
+      enable_thinking: false
+      seed: 42
+      tensor_parallel_size: 1
+      pipeline_parallel_size: 1
+      image_max_pixels: 200704
+      image_min_pixels: 200704
+      batch_size: 128
+      max_num_batched_tokens: null
+      max_num_seqs: 128
+      debug_mm: false
+      enable_auto_incontext: false
+  eval:
+    script: evaluation/evaluation-q1.py
+    env: train
+    args:
+      gt_json: data/gazefollow_test_coord_qwen_gaze_sharegpt.json
+      pred_json: "{out}/predictions.jsonl"
+      dataset: gazefollow
+      output: "{out}/metrics.json"
+
+runs:
+  - name: "qwen8b_n{n}"
+    matrix:
+      n: {"1000": {}, "3000": {}, "5000": {}, "10000": {}, "50000": {}}

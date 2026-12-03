@@ -1,0 +1,246 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Evaluation of the fine-tuned Qwen3-VL models (Tables 2, 3, 4, 6, 7, 9). Train and merge them first
+# (training.yaml). Models, all under saves/Qwen/<model>/:
+#   ftspec      FTspec: GazeFollow LoRA (merged), then a second LoRA per target dataset / task on the merged model
+#   alld_gfo    AllD/GFo: one LoRA on GazeFollow + VAT + ChildPlay gaze following (merged, final step)
+#   alld_gfosg  AllD/GFo+SG: the same plus social gaze (merged final step for gaze; checkpoint-5000 for social gaze)
+# Runs:
+#   gf_<model>_<dataset>  gaze following of the GazeFollow-stage models on GazeFollow (Tables 2, 4, 9), and of the
+#                         FTspec GazeFollow models on VAT / ChildPlay (cross-dataset, Tables 7, 9). The merged models
+#                         are evaluated with the base model's tokenizer_config.json (step `overlay`).
+#   vatcp_<model>_<dataset>  gaze following + in/out on VAT and ChildPlay of the FTspec stage-2 adapters and of the
+#                         AllD models (Tables 2, 6).
+#   sg_<model>_<dataset>_<split>  social gaze on the test sets (Tables 3, 4) and on the validation splits used to pick
+#                         the checkpoints (FTspec checkpoint-500, AllD/GFo+SG checkpoint-5000).
+# Table 4 uses the first 1,000 GazeFollow samples and the VAT 1K subsets of these predictions
+# (evaluation/evaluate_1k_subset.py).
+name: finetuned
+paper: Tables 2, 3, 4, 6, 7, 9
+
+slurm: {gpus: "h100:1", time: "08:00:00", cpus: 16, mem: 64G}
+
+vars:
+  saves8: saves/Qwen/Qwen3-VL-8B-Instruct
+  gf_stage1: saves/Qwen/Qwen3-VL-8B-Instruct/merged/qwen3vl8b_ftspec_gazefollow
+
+templates:
+  gf:
+    steps:
+      overlay:
+        script: scripts/make_tokenizer_overlay.py
+        style: cli
+        args:
+          model: "{model}"
+          tokenizer_config: external_refs/Qwen/Qwen3-VL-8B-Instruct/tokenizer_config.json  # also for 2B / 4B
+          output: "{out}/model"
+      infer:
+        script: inference/vllm_infer_without_system_prompt.py
+        vllm: true
+        args:
+          model_name_or_path: "{out}/model"
+          dataset: "{dataset}_test_coord_qwen_gaze_sharegpt"
+          dataset_dir: data
+          template: qwen3_vl_nothink
+          cutoff_len: 4096
+          max_samples: null
+          vllm_config: '{"dtype":"bfloat16","enforce_eager":false}'
+          save_name: "{out}/predictions.jsonl"
+          temperature: 0
+          top_p: 1.0
+          top_k: -1
+          max_new_tokens: 512
+          seed: 42
+          tensor_parallel_size: 1
+          batch_size: 1
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+          max_num_seqs: 1
+          enable_auto_incontext: false
+      eval:
+        script: evaluation/evaluation-q1.py
+        env: train
+        args:
+          gt_json: "data/{dataset}_test_coord_qwen_gaze_sharegpt.json"
+          pred_json: "{out}/predictions.jsonl"
+          dataset: "{dataset}"
+          output: "{out}/metrics.json"
+
+  vatcp:
+    steps:
+      infer_gaze: &vatcp_infer
+        script: inference/vllm_infer_without_system_prompt.py
+        vllm: true
+        args: &vatcp_args
+          model_name_or_path: "{model}"
+          adapter_name_or_path: "{adapter}"
+          dataset: "{dataset}_test_coord_qwen_gaze_sharegpt"
+          dataset_dir: data
+          template: qwen3_vl_nothink
+          cutoff_len: 4096
+          max_samples: null
+          vllm_config: '{"dtype":"bfloat16","enforce_eager":false,"gpu_memory_utilization":0.85}'
+          save_name: "{out}/gaze.jsonl"
+          temperature: 0
+          top_p: 1.0
+          top_k: -1
+          max_new_tokens: 512
+          repetition_penalty: 1.0
+          skip_special_tokens: true
+          default_system: null
+          enable_thinking: false
+          seed: 42
+          tensor_parallel_size: 1
+          pipeline_parallel_size: 1
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+          batch_size: 64
+          max_num_batched_tokens: null
+          max_num_seqs: 64
+          debug_mm: false
+      infer_inout:
+        <<: *vatcp_infer
+        args:
+          <<: *vatcp_args
+          dataset: "{dataset}_test_coord_qwen_inout_sharegpt"
+          save_name: "{out}/inout.jsonl"
+      eval:
+        script: evaluation/evaluation-q2.py
+        env: train
+        args:
+          inout_gt_json: "data/{dataset}_test_coord_qwen_inout_sharegpt.json"
+          inout_pred_jsonl: "{out}/inout.jsonl"
+          gaze_gt_json: "data/{dataset}_test_coord_qwen_gaze_sharegpt.json"
+          gaze_pred_jsonl: "{out}/gaze.jsonl"
+          dataset: "{dataset}"
+          output: "{out}/metrics.json"
+          vis_dir: "{out}/vis"
+          num_vis: 0
+
+  sg:
+    steps:
+      infer_laeo: &sg_infer
+        script: inference/vllm_infer_sg_pair.py
+        vllm: true
+        args: &sg_args
+          model_name_or_path: "{model}"
+          adapter_name_or_path: "{adapter}"
+          dataset: "{dataset}_{split}_laeo_qwen_sharegpt_meta"
+          dataset_dir: data
+          template: qwen3_vl_nothink
+          cutoff_len: 2048
+          max_samples: null
+          vllm_config: '{"dtype":"bfloat16","enforce_eager":false,"gpu_memory_utilization":0.85}'
+          save_name: "{out}/{dataset}_{split}_laeo_qwen_sharegpt.jsonl"
+          matrix_save_name: "{out}/matrix/{dataset}_{split}_laeo_qwen_sharegpt_metrics.json"
+          temperature: 0.0
+          top_p: 0.7
+          top_k: 50
+          max_new_tokens: 128
+          repetition_penalty: 1.0
+          skip_special_tokens: true
+          default_system: null
+          enable_thinking: false
+          seed: 42
+          tensor_parallel_size: 1
+          pipeline_parallel_size: 1
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+          video_fps: 2.0
+          video_maxlen: 128
+          batch_size: 128
+          max_num_batched_tokens: null
+          max_num_seqs: 128
+          debug_mm: false
+          debug_mm_samples: 1
+          debug_mm_dump_path: "{out}/debug_mm/{dataset}_{split}_laeo_qwen_sharegpt_debug_mm.json"
+          enable_auto_incontext: false
+      infer_lah:
+        <<: *sg_infer
+        args:
+          <<: *sg_args
+          dataset: "{dataset}_{split}_lah_qwen_sharegpt_meta"
+          save_name: "{out}/{dataset}_{split}_lah_qwen_sharegpt.jsonl"
+          matrix_save_name: "{out}/matrix/{dataset}_{split}_lah_qwen_sharegpt_metrics.json"
+          debug_mm_dump_path: "{out}/debug_mm/{dataset}_{split}_lah_qwen_sharegpt_debug_mm.json"
+      infer_sa:
+        <<: *sg_infer
+        args:
+          <<: *sg_args
+          dataset: "{dataset}_{split}_sa_qwen_sharegpt_meta"
+          save_name: "{out}/{dataset}_{split}_sa_qwen_sharegpt.jsonl"
+          matrix_save_name: "{out}/matrix/{dataset}_{split}_sa_qwen_sharegpt_metrics.json"
+          debug_mm_dump_path: "{out}/debug_mm/{dataset}_{split}_sa_qwen_sharegpt_debug_mm.json"
+      eval:
+        script: evaluation/evaluation-SG-pair.py
+        env: train
+        args:
+          pred_dir: "{out}"
+          gt_dir: data
+          gt_split: "{split}"
+          gt_suffix: _meta
+          output_dir: "{out}/metrics"
+          vis_dir: "{out}/vis"
+          num_vis: 100
+          datasets: ["{dataset}"]
+          tasks: [laeo, lah, sa]
+
+runs:
+  - name: "gf_{model_key}_{dataset}"
+    template: gf
+    matrix:
+      model_key:
+        qwen8b_ftspec: {vars: {model: "{gf_stage1}"}}
+        qwen4b_ftspec:
+          vars: {model: saves/Qwen/Qwen3-VL-4B-Instruct/merged/qwen3vl4b_ftspec_gazefollow}
+        qwen2b_ftspec:
+          vars: {model: saves/Qwen/Qwen3-VL-2B-Instruct/merged/qwen3vl2b_ftspec_gazefollow}
+        qwen8b_alld_gfo:
+          vars: {model: "{saves8}/merged/qwen3vl8b_alld_gfo"}
+        qwen8b_alld_gfosg:
+          vars: {model: "{saves8}/merged/qwen3vl8b_alld_gfosg"}
+      dataset: {gazefollow: {}, vat: {}, childplay: {}}
+    exclude:
+      - {model_key: qwen8b_alld_gfo, dataset: vat}
+      - {model_key: qwen8b_alld_gfo, dataset: childplay}
+      - {model_key: qwen8b_alld_gfosg, dataset: vat}
+      - {model_key: qwen8b_alld_gfosg, dataset: childplay}
+
+  - name: "vatcp_qwen8b_ftspec_{dataset}"  # stage-2 LoRA (final step) on the merged GazeFollow model
+    template: vatcp
+    vars:
+      model: "{gf_stage1}"
+      adapter: "{saves8}/lora/qwen3vl8b_ftspec_{dataset}"
+    matrix:
+      dataset: {vat: {}, childplay: {}}
+  - name: "vatcp_qwen8b_{model_key}_{dataset}"  # merged AllD models, no adapter
+    template: vatcp
+    steps:
+      infer_gaze: {args: {adapter_name_or_path: null}}
+      infer_inout: {args: {adapter_name_or_path: null}}
+    matrix:
+      model_key:
+        alld_gfo: {vars: {model: "{saves8}/merged/qwen3vl8b_alld_gfo"}}
+        alld_gfosg: {vars: {model: "{saves8}/merged/qwen3vl8b_alld_gfosg"}}
+      dataset: {vat: {}, childplay: {}}
+
+  - name: "sg_qwen8b_{model_key}_{dataset}_{split}"
+    template: sg
+    matrix:
+      model_key:
+        ftspec:  # stage-2 social gaze LoRA on the merged GazeFollow model, checkpoint-500
+          vars:
+            model: "{gf_stage1}"
+            adapter: "{saves8}/lora/qwen3vl8b_ftspec_{dataset}_sg/checkpoint-500"
+        alld_gfosg:  # LoRA on the base model, checkpoint-5000
+          vars:
+            model: Qwen/Qwen3-VL-8B-Instruct
+            adapter: "{saves8}/lora/qwen3vl8b_alld_gfosg/checkpoint-5000"
+      dataset: {vat: {}, childplay: {}}
+      split:
+        test: {slurm: {time: "06:00:00"}}
+        val: {slurm: {time: "01:00:00"}}

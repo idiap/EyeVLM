@@ -1,0 +1,170 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Zero-shot open VLMs (Tables 1-4, 6, 13): Qwen3-VL-8B / 32B and InternVL3.5-38B.
+#   gf_*: PrInContext-CoT gaze following on GazeFollow, VAT and ChildPlay (Tables 1, 2, 6; Table 4 uses the first
+#         1,000 GazeFollow samples, evaluation/evaluate_1k_subset.py). gf_qwen32b_gazefollow_{text2,full1} are the
+#         Table 13 in-context ablations (text-only examples; one image+text example).
+#   sg_*: PrBase social gaze on VAT and ChildPlay (Table 3; Table 4 uses the VAT 1K subsets). The Table 3 Qwen3-VL-8B
+#         VAT row is the PrBase run of Table 1 (zero_shot_prompts.yaml).
+# Coordinates follow the template: Qwen templates read and write 0-1000, intern_vl 0-1.
+name: zero_shot_benchmark
+paper: Tables 1, 2, 3, 4, 6, 13
+
+slurm: {gpus: "h100:1", time: "08:00:00", cpus: 16, mem: 64G}
+
+templates:
+  gf:
+    steps:
+      infer:
+        script: inference/vllm_infer_with_system_prompt.py
+        vllm: true
+        args:
+          model_name_or_path: "{model}"
+          dataset: "{dataset}_test_coord_qwen_sharegpt"
+          dataset_dir: data
+          template: "{template}"
+          cutoff_len: 8192
+          max_samples: null
+          vllm_config: "{vllm_config}"
+          save_name: "{out}/predictions.jsonl"
+          temperature: 0
+          top_p: 1.0
+          top_k: -1
+          max_new_tokens: 1024
+          enable_thinking: false
+          seed: 42
+          tensor_parallel_size: "{tp}"
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+          batch_size: "{batch}"
+          sys_prompt_file: prompts/sys_prompts.yaml
+          sys_prompt_name: PrInContext-CoT
+          incontext_file: prompts/inContext.json
+          force_full_incontext_examples: true  # image+text examples (the intern_vl default would be text-only)
+          force_text_only_incontext_examples: false
+          force_incontext_num_examples: 2
+          user_prompt_template: ""
+          max_num_seqs: "{seqs}"
+      eval:
+        script: evaluation/evaluation-q1.py
+        env: train
+        args:
+          gt_json: "data/{dataset}_test_coord_qwen_sharegpt.json"
+          pred_json: "{out}/predictions.jsonl"
+          dataset: "{dataset}"
+          output: "{out}/metrics.json"
+          vis_dir: "{out}/vis"
+          num_vis: 100
+
+  sg:
+    steps:
+      infer:
+        script: inference/vllm_infer_social_gaze_with_system_prompt.py
+        vllm: true
+        args:
+          model_name_or_path: "{model}"
+          adapter_name_or_path: null
+          dataset: "{dataset}_test_{task}_qwen_sharegpt_meta"
+          dataset_dir: data
+          template: "{template}"
+          cutoff_len: "{cutoff}"
+          max_samples: null
+          vllm_config: "{vllm_config}"
+          save_name: "{out}/{dataset}_test_{task}_qwen_sharegpt.jsonl"
+          matrix_save_name: null
+          temperature: 0.0
+          top_p: 0.7
+          top_k: 50
+          max_new_tokens: "{max_new}"
+          repetition_penalty: 1.0
+          skip_special_tokens: true
+          default_system: null
+          enable_thinking: false
+          seed: 42
+          tensor_parallel_size: "{tp}"
+          pipeline_parallel_size: 1
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+          video_fps: 2.0
+          video_maxlen: 128
+          batch_size: "{batch}"
+          max_num_batched_tokens: null
+          max_num_seqs: "{batch}"
+          social_prompt: PrBase
+          social_bbox_type: coordinates
+          social_output_mode: probability
+          social_task: "{task}"
+          coordinate_format: null
+          social_incontext_examples_dir: prompts/social_incontext_examples
+          debug_mm: false
+          debug_mm_samples: 1
+          debug_mm_dump_path: "{out}/debug_mm.json"
+          disable_custom_all_reduce: "{no_custom_all_reduce}"
+      eval:
+        script: evaluation/evaluation-SG-pair.py
+        env: train
+        args:
+          pred_dir: "{out}"
+          gt_dir: data
+          gt_suffix: _meta
+          output_dir: "{out}/metrics"
+          vis_dir: "{out}/vis"
+          num_vis: 100
+          datasets: ["{dataset}"]
+          tasks: ["{task}"]
+
+runs:
+  # --- gaze following, PrInContext-CoT ---
+  - name: "gf_{model_key}_{dataset}"
+    template: gf
+    matrix:
+      model_key:
+        qwen8b:
+          slurm: {gpus: "mig:1"}
+          vars: {model: Qwen/Qwen3-VL-8B-Instruct, template: qwen3_vl_nothink, tp: 1, batch: 256, seqs: 256,
+                 vllm_config: '{"dtype":"bfloat16","enforce_eager":false}'}
+        qwen32b:
+          vars: {model: Qwen/Qwen3-VL-32B-Instruct, template: qwen3_vl_nothink, tp: 1, batch: 8, seqs: 8,
+                 vllm_config: "{}"}
+        internvl38b:
+          slurm: {gpus: "h100:2"}
+          vars: {model: OpenGVLab/InternVL3_5-38B-HF, template: intern_vl, tp: 2, batch: 16, seqs: 16,
+                 vllm_config: "{}"}
+          steps: {infer: {args: {disable_custom_all_reduce: true}}}  # vLLM 0.19 with tensor parallelism
+      dataset: {gazefollow: {}, vat: {}, childplay: {}}
+  - name: "gf_qwen32b_gazefollow_{ablation}"  # Table 13
+    template: gf
+    vars: {model: Qwen/Qwen3-VL-32B-Instruct, template: qwen3_vl_nothink, tp: 1, batch: 4, seqs: 4,
+           vllm_config: '{"dtype":"bfloat16","enforce_eager":false}', dataset: gazefollow}
+    matrix:
+      ablation:
+        text2:  # two text-only examples
+          steps: {infer: {args: {force_full_incontext_examples: false, force_text_only_incontext_examples: true}}}
+        full1:  # one image+text example
+          steps: {infer: {args: {force_incontext_num_examples: 1}}}
+
+  # --- social gaze, PrBase ---
+  - name: "sg_{model_key}_{dataset}_{task}"
+    template: sg
+    matrix:
+      model_key:
+        qwen8b:
+          slurm: {time: "01:00:00"}
+          vars: {model: Qwen/Qwen3-VL-8B-Instruct, template: qwen3_vl_nothink, cutoff: 4096, max_new: 1024, tp: 1,
+                 batch: 256, no_custom_all_reduce: false,
+                 vllm_config: '{"dtype":"bfloat16","enforce_eager":false,"gpu_memory_utilization":0.85}'}
+        qwen32b:
+          vars: {model: Qwen/Qwen3-VL-32B-Instruct, template: qwen3_vl_nothink, cutoff: 4096, max_new: 1024, tp: 1,
+                 batch: 8, no_custom_all_reduce: false,
+                 vllm_config: '{"dtype":"bfloat16","enforce_eager":false,"gpu_memory_utilization":0.95}'}
+        internvl38b:
+          slurm: {gpus: "h100:2"}
+          vars: {model: OpenGVLab/InternVL3_5-38B-HF, template: intern_vl, cutoff: 12288, max_new: 512, tp: 2,
+                 batch: 16, no_custom_all_reduce: true,
+                 vllm_config: '{"dtype":"bfloat16","enforce_eager":false,"gpu_memory_utilization":0.90}'}
+      dataset: {vat: {}, childplay: {}}
+      task: {laeo: {}, lah: {}, sa: {}}

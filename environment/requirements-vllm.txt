@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# vLLM 0.19.0, installed without dependency resolution:
+#   pip install --no-deps -r environment/requirements-vllm.txt
+# vLLM 0.19.0 and compressed-tensors 0.14 declare transformers<5, but the paper ran them with transformers 5.0.0, which the
+# training code (LLaMA-Factory fork) needs. Every other runtime dependency of vLLM is pinned in environment/eyevlm.yml.
+vllm==0.19.0
+compressed-tensors==0.14.0.1

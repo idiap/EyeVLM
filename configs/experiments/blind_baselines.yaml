@@ -1,0 +1,97 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Blind baselines (Table 11): PrBase social gaze on VAT test without the image.
+#   text_<model>_<task>: Qwen3-VL-8B and the text-only LLM Qwen3-8B on text-only test files (step `data` removes the
+#                        images; the prompt is rebuilt from the box coordinates, 0-1000).
+#   image_qwen3vl8b_<task>: the image row, i.e. the Table 1 PrBase runs (zero_shot_prompts.yaml, run them first)
+#                        evaluated again.
+# The precision / recall / AP columns come from the same predictions (evaluation-SG-pair.py writes them).
+name: blind_baselines
+paper: Table 11
+
+slurm: {gpus: "h100:1", time: "04:00:00", cpus: 16, mem: 64G}
+
+templates:
+  text:
+    steps:
+      data:
+        script: scripts/prepare_text_only_data.py
+        style: cli
+        env: train
+        args: {output_dir: "{out}/data", dataset: vat, tasks: ["{task}"]}
+      infer:
+        script: inference/vllm_infer_social_gaze_text_only.py
+        vllm: true
+        args:
+          model_name_or_path: "{model}"
+          adapter_name_or_path: null
+          dataset: "vat_test_{task}_qwen_sharegpt_meta_text_only"
+          dataset_dir: "{out}/data"
+          template: "{template}"
+          cutoff_len: 4096
+          max_samples: null
+          vllm_config: '{"dtype":"bfloat16","enforce_eager":false,"gpu_memory_utilization":0.85}'
+          save_name: "{out}/vat_test_{task}_qwen_sharegpt.jsonl"
+          matrix_save_name: null
+          temperature: 0.0
+          top_p: 0.7
+          top_k: 50
+          max_new_tokens: 1024
+          repetition_penalty: 1.0
+          skip_special_tokens: true
+          default_system: null
+          enable_thinking: false
+          seed: 42
+          tensor_parallel_size: 1
+          pipeline_parallel_size: 1
+          batch_size: 128
+          max_num_batched_tokens: null
+          max_num_seqs: 128
+          social_prompt: PrBase
+          social_bbox_type: coordinates
+          social_output_mode: probability
+          social_task: "{task}"
+          coordinate_format: qwen_1000
+          disable_custom_all_reduce: false
+      eval: &sg_eval
+        script: evaluation/evaluation-SG-pair.py
+        env: train
+        args:
+          pred_dir: "{out}"
+          gt_dir: data
+          gt_suffix: _meta
+          output_dir: "{out}/metrics"
+          vis_dir: "{out}/vis"
+          num_vis: 0
+          datasets: [vat]
+          tasks: ["{task}"]
+
+runs:
+  - name: "text_{model_key}_{task}"
+    template: text
+    matrix:
+      model_key:
+        qwen3vl8b: {vars: {model: Qwen/Qwen3-VL-8B-Instruct, template: qwen3_vl_nothink}}
+        qwen3_8b: {vars: {model: Qwen/Qwen3-8B, template: qwen3}}  # with enable_thinking false: no reasoning
+      task: {laeo: {}, lah: {}, sa: {}}
+  - name: "image_qwen3vl8b_{task}"
+    slurm: {gpus: null, cpus: 4, mem: 16G, time: "01:00:00"}
+    matrix:
+      task: {laeo: {}, lah: {}, sa: {}}
+    steps:
+      eval:
+        <<: *sg_eval
+        args:
+          pred_dir: "{root}/zero_shot_prompts/sg_qwen8b_vat_prbase_{task}"
+          gt_dir: data
+          gt_split: test
+          gt_suffix: _meta
+          output_dir: "{out}/metrics"
+          vis_dir: "{out}/vis"
+          num_vis: 0
+          datasets: [vat]
+          tasks: ["{task}"]

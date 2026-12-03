@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+cff-version: 1.2.0
+message: "If you use this code, please cite the EyeVLM paper."
+license: GPL-3.0-only
+repository-code: "https://github.com/idiap/EyeVLM"
+title: "EyeVLM: Benchmarking Gaze Following and Social Gaze Prediction in Vision Language Models"
+authors:
+  - family-names: "Wang"
+    given-names: "Hengfei"
+  - family-names: "Gupta"
+    given-names: "Anshul"
+  - family-names: "Vuillecard"
+    given-names: "Pierre"
+  - family-names: "Odobez"
+    given-names: "Jean-Marc"
+preferred-citation:
+  type: conference-paper
+  title: "Eyes on VLM: Benchmarking Gaze Following and Social Gaze Prediction in Vision Language Models"
+  authors:
+    - family-names: "Wang"
+      given-names: "Hengfei"
+    - family-names: "Gupta"
+      given-names: "Anshul"
+    - family-names: "Vuillecard"
+      given-names: "Pierre"
+    - family-names: "Odobez"
+      given-names: "Jean-Marc"
+  conference:
+    name: "Advances in Neural Information Processing Systems (NeurIPS), Evaluations and Datasets Track"
+  year: 2026
+  url: "https://arxiv.org/abs/2605.19859"
+  identifiers:
+    - type: other
+      value: "arXiv:2605.19859"
+references:
+  - type: conference-paper
+    title: "LlamaFactory: Unified Efficient Fine-Tuning of 100+ Language Models"
+    authors:
+      - family-names: "Zheng"
+        given-names: "Yaowei"
+      - family-names: "Zhang"
+        given-names: "Richong"
+      - family-names: "Zhang"
+        given-names: "Junhao"
+      - family-names: "Ye"
+        given-names: "Yanhan"
+      - family-names: "Luo"
+        given-names: "Zheyan"
+      - family-names: "Feng"
+        given-names: "Zhangchi"
+      - family-names: "Ma"
+        given-names: "Yongqiang"
+    url: "https://arxiv.org/abs/2403.13372"
+    year: 2024
+    conference:
+      name: "Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 3: System Demonstrations)"
+  - type: dataset
+    title: "EyeVLM-Data"
+    authors:
+      - family-names: "Wang"
+        given-names: "Hengfei"
+      - family-names: "Gupta"
+        given-names: "Anshul"
+      - family-names: "Vuillecard"
+        given-names: "Pierre"
+      - family-names: "Odobez"
+        given-names: "Jean-Marc"
+    doi: "10.34777/v1rg-4m54"
+    url: "https://www.idiap.ch/en/dataset/eyevlm-data"
+    license: CC-BY-NC-4.0
+    version: "v1"
+    year: 2026

@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Copyright and licence of the files that cannot carry a header (REUSE specification 3.3).
+version = 1
+
+[[annotations]]  # data registry, example annotations and example texts written for EyeVLM
+path = [
+    "data/data_manifest.json",
+    "data/dataset_info.json",
+    "prompts/inContext.json",
+    "prompts/social_incontext_examples/metadata/**/*.json",
+    "prompts/social_incontext_examples/text/**/*.txt",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "© 2026 Idiap Research Institute <contact@idiap.ch>"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]  # base model tokenizer configuration (Qwen/Qwen3-VL-8B-Instruct on Hugging Face)
+path = "external_refs/Qwen/Qwen3-VL-8B-Instruct/tokenizer_config.json"
+precedence = "override"
+SPDX-FileCopyrightText = "2025 Qwen Team, Alibaba Cloud"
+SPDX-License-Identifier = "Apache-2.0"

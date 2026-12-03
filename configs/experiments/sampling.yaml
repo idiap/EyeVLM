@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Sampling (Table 8): 16 runs of the FTspec GazeFollow model at temperature 0.7 (seed 42 + run - 1), then Best-of-N
+# and Average-of-N over the first N runs (run `aggregate`, after the 16 runs). The model is evaluated with its own
+# tokenizer configuration here (no overlay, as in the paper runs). The N = 1 greedy row is gf_qwen8b_ftspec_gazefollow
+# of finetuned.yaml.
+name: sampling
+paper: Table 8
+
+slurm: {gpus: "h100:1", time: "01:00:00", cpus: 16, mem: 64G}
+
+steps:
+  infer:
+    script: inference/vllm_infer_without_system_prompt.py
+    vllm: true
+    args:
+      model_name_or_path: saves/Qwen/Qwen3-VL-8B-Instruct/merged/qwen3vl8b_ftspec_gazefollow
+      adapter_name_or_path: null
+      dataset: gazefollow_test_coord_qwen_gaze_sharegpt
+      dataset_dir: data
+      template: qwen3_vl_nothink
+      cutoff_len: 4096
+      max_samples: null
+      vllm_config: '{"dtype":"bfloat16","enforce_eager":false}'
+      save_name: "{out}/predictions.jsonl"
+      matrix_save_name: null
+      temperature: 0.7
+      top_p: 0.8
+      top_k: 20
+      max_new_tokens: 512
+      repetition_penalty: 1.0
+      skip_special_tokens: true
+      default_system: null
+      enable_thinking: false
+      seed: "{seed}"
+      tensor_parallel_size: 1
+      pipeline_parallel_size: 1
+      image_max_pixels: 200704
+      image_min_pixels: 200704
+      batch_size: 128  # keep: sampled outputs depend on the batch composition
+      max_num_batched_tokens: null
+      max_num_seqs: 128
+      debug_mm: false
+      enable_auto_incontext: false
+  eval:
+    script: evaluation/evaluation-q1.py
+    env: train
+    args:
+      gt_json: data/gazefollow_test_coord_qwen_gaze_sharegpt.json
+      pred_json: "{out}/predictions.jsonl"
+      dataset: gazefollow
+      output: "{out}/metrics.json"
+
+runs:
+  - name: "qwen8b_t07_{r}"
+    matrix:
+      r:
+        r01: {vars: {seed: 42}}
+        r02: {vars: {seed: 43}}
+        r03: {vars: {seed: 44}}
+        r04: {vars: {seed: 45}}
+        r05: {vars: {seed: 46}}
+        r06: {vars: {seed: 47}}
+        r07: {vars: {seed: 48}}
+        r08: {vars: {seed: 49}}
+        r09: {vars: {seed: 50}}
+        r10: {vars: {seed: 51}}
+        r11: {vars: {seed: 52}}
+        r12: {vars: {seed: 53}}
+        r13: {vars: {seed: 54}}
+        r14: {vars: {seed: 55}}
+        r15: {vars: {seed: 56}}
+        r16: {vars: {seed: 57}}
+  - name: aggregate  # CPU, after the 16 runs
+    slurm: {gpus: null, cpus: 4, mem: 16G}
+    steps:
+      infer: null
+      eval: null
+      aggregate:
+        script: evaluation/aggregate_sampling.py
+        style: cli
+        env: train
+        args:
+          gt_json: data/gazefollow_test_coord_qwen_sharegpt.json
+          pred_jsonl: ["{root}/sampling/qwen8b_t07_r01/predictions.jsonl", "{root}/sampling/qwen8b_t07_r02/predictions.jsonl",
+                       "{root}/sampling/qwen8b_t07_r03/predictions.jsonl", "{root}/sampling/qwen8b_t07_r04/predictions.jsonl",
+                       "{root}/sampling/qwen8b_t07_r05/predictions.jsonl", "{root}/sampling/qwen8b_t07_r06/predictions.jsonl",
+                       "{root}/sampling/qwen8b_t07_r07/predictions.jsonl", "{root}/sampling/qwen8b_t07_r08/predictions.jsonl",
+                       "{root}/sampling/qwen8b_t07_r09/predictions.jsonl", "{root}/sampling/qwen8b_t07_r10/predictions.jsonl",
+                       "{root}/sampling/qwen8b_t07_r11/predictions.jsonl", "{root}/sampling/qwen8b_t07_r12/predictions.jsonl",
+                       "{root}/sampling/qwen8b_t07_r13/predictions.jsonl", "{root}/sampling/qwen8b_t07_r14/predictions.jsonl",
+                       "{root}/sampling/qwen8b_t07_r15/predictions.jsonl", "{root}/sampling/qwen8b_t07_r16/predictions.jsonl"]
+          num_runs: [1, 2, 4, 8, 16]
+          modes: [best, average]
+          output: "{out}/metrics.json"

@@ -1,0 +1,6 @@
+1. The image shows a scene in a restaurant.
+2. Person A is the man standing on the right, person B is the woman seated on the left.
+3. The man’s head is turned leftward and slightly downward, toward the woman’s side of the scene.
+4. The woman is seated directly to the left of the man and falls within his apparent line of sight.
+5. Other plausible gaze targets for the man are limited; the strongest nearby target in that direction is the woman.
+6. Therefore, person A appears to be looking at person B.

@@ -1,0 +1,90 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+prompt:
+  task_description: |
+    You are a vision assistant specializing in **human gaze analysis**. Your task is to analyze an input image and determine **where a person of interest is looking at**. You must output two things:
+
+    - **inout**: a float number in [0,1] estimating how likely the person's gaze target lies within the current image area.
+    - **gaze_cell**: the grid cell containing the person's most probable point of attention.
+
+    The person of interest is identified by the **bounding box coordinates** of their head in the user's input.
+
+  output_format: |
+    Select the single grid cell containing the most probable gaze target of the person of interest. Report its row and column labels, and do not output x-y gaze coordinates or numerical grid indices.
+
+    You must always provide a gaze cell, even if you believe the person is looking outside the image. In that case, select the boundary cell that is most closely aligned with the estimated gaze direction.
+
+    ### Input/Output Format:
+
+    - **Input:** An image followed by a set of **bounding box coordinates** of the head of the person of interest.
+    - **Output:** Report in JSON format:
+      - **inout**: the probability of looking inside the frame;
+      - **gaze_cell.row**: the alphabetic row label of the selected cell;
+      - **gaze_cell.column**: the alphabetic column label of the selected cell.
+
+    **Required Output Format:**
+
+    ### Gaze Cell ###
+    ```json
+    [
+      {
+        "inout": <0.0-1.0>,
+        "gaze_cell": {
+          "row": "<ROW_LABEL>",
+          "column": "<COLUMN_LABEL>"
+        }
+      }
+    ]
+    ```
+
+  grid_2: |
+    For this task, conceptually divide the image into a 2-by-2 grid of equal-sized cells. No grid lines are drawn on the image. Both rows and columns are labeled alphabetically using A and B: rows from top to bottom and columns from left to right. For example, A/A is the top-left cell and B/B is the bottom-right cell.
+
+  grid_4: |
+    For this task, conceptually divide the image into a 4-by-4 grid of equal-sized cells. No grid lines are drawn on the image. Both rows and columns are labeled alphabetically using A through D: rows from top to bottom and columns from left to right. For example, A/A is the top-left cell and D/D is the bottom-right cell.
+
+  grid_8: |
+    For this task, conceptually divide the image into an 8-by-8 grid of equal-sized cells. No grid lines are drawn on the image. Both rows and columns are labeled alphabetically using A through H: rows from top to bottom and columns from left to right. For example, A/A is the top-left cell and H/H is the bottom-right cell.
+
+  grid_10: |
+    For this task, conceptually divide the image into a 10-by-10 grid of equal-sized cells. No grid lines are drawn on the image. Both rows and columns are labeled alphabetically using A through J: rows from top to bottom and columns from left to right. For example, A/A is the top-left cell and J/J is the bottom-right cell.
+
+  grid_16: |
+    For this task, conceptually divide the image into a 16-by-16 grid of equal-sized cells. No grid lines are drawn on the image. Both rows and columns are labeled alphabetically using A through P: rows from top to bottom and columns from left to right. For example, A/A is the top-left cell and P/P is the bottom-right cell.
+
+  grid_32: |
+    For this task, conceptually divide the image into a 32-by-32 grid of equal-sized cells. No grid lines are drawn on the image. Both rows and columns are labeled alphabetically using A through Z followed by AA through AF: rows from top to bottom and columns from left to right. For example, A/A is the top-left cell and AF/AF is the bottom-right cell.
+
+  PrBase-Grid2: |
+    ${prompt.task_description}
+    ${prompt.grid_2}
+    ${prompt.output_format}
+
+  PrBase-Grid4: |
+    ${prompt.task_description}
+    ${prompt.grid_4}
+    ${prompt.output_format}
+
+  PrBase-Grid8: |
+    ${prompt.task_description}
+    ${prompt.grid_8}
+    ${prompt.output_format}
+
+  PrBase-Grid10: |
+    ${prompt.task_description}
+    ${prompt.grid_10}
+    ${prompt.output_format}
+
+  PrBase-Grid16: |
+    ${prompt.task_description}
+    ${prompt.grid_16}
+    ${prompt.output_format}
+
+  PrBase-Grid32: |
+    ${prompt.task_description}
+    ${prompt.grid_32}
+    ${prompt.output_format}

@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2025 the LlamaFactory team
+#
+# SPDX-License-Identifier: Apache-2.0
+
+include LICENSES/*.txt
+include REUSE.toml

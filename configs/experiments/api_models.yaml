@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: © 2026 Idiap Research Institute <contact@idiap.ch>
+#
+# SPDX-FileContributor: Hengfei Wang <hengfei.wang@idiap.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# API models (Table 4): GPT-5.4 and Gemini 3.1 Pro through OpenRouter (CPU jobs, paid requests).
+#   gf_*: PrInContext-CoT gaze following on the first 1,000 GazeFollow test samples (0-1 coordinates).
+#   sg_*: PrBase social gaze on the VAT 1K subsets (500 positive + 500 negative pairs per task,
+#         data/EyeVLM-Data/VQA/1k_subsets/ from EyeVLM-Data; step `data` writes the subset files).
+# The API key is read from EYEVLM_API_ENV_FILE (configs/site.env), a file with OPENROUTER_API_KEY=...
+name: api_models
+paper: Table 4
+
+slurm: {gpus: null, time: "08:00:00", cpus: 4, mem: 16G}
+
+templates:
+  gf:
+    steps:
+      infer:
+        script: inference/openai_infer.py
+        env_file: ${EYEVLM_API_ENV_FILE}
+        args:
+          model_name: "{model}"
+          api_key: null
+          api_base_url: https://openrouter.ai/api/v1
+          dataset: gazefollow_test_coord_qwen_sharegpt
+          dataset_dir: data
+          max_samples: 1000
+          save_name: "{out}/predictions.jsonl"
+          matrix_save_name: null
+          temperature: 0.0
+          max_new_tokens: 2048
+          request_interval: 0.0
+          batch_size: 1
+          seed: 42
+          enable_reasoning: false
+          use_system_prompt: true
+          sys_prompt_file: prompts/sys_prompts.yaml
+          sys_prompt_name: PrInContext-CoT
+          incontext_file: prompts/inContext.json
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+      eval:
+        script: evaluation/evaluation-q1.py
+        env: train
+        args:
+          gt_json: data/gazefollow_test_coord_qwen_sharegpt.json  # truncated to the predictions (first 1,000)
+          pred_json: "{out}/predictions.jsonl"
+          dataset: gazefollow
+          output: "{out}/metrics.json"
+          vis_dir: "{out}/vis"
+          num_vis: 100
+
+  sg:
+    steps:
+      data:
+        script: scripts/prepare_1k_subset_data.py
+        style: cli
+        env: train
+        args: {output_dir: "{out}/data", tasks: ["{task}"]}
+      infer:
+        script: inference/openai_infer_social_gaze_with_system_prompt.py
+        env_file: ${EYEVLM_API_ENV_FILE}
+        args:
+          model_name: "{model}"
+          api_key: null
+          api_base_url: https://openrouter.ai/api/v1
+          dataset: "vat_test_{task}_qwen_sharegpt_meta_1k"
+          dataset_dir: "{out}/data"
+          max_samples: null
+          save_name: "{out}/predictions.jsonl"
+          matrix_save_name: null
+          prompt_preview_name: "{out}/prompt_preview.json"
+          temperature: 0.0
+          max_new_tokens: 2048
+          request_interval: 0.0
+          batch_size: 1
+          seed: 42
+          enable_reasoning: false
+          reasoning_effort: high  # sent to the API although enable_reasoning is false
+          reasoning_exclude: true
+          social_prompt: PrBase
+          social_bbox_type: coordinates
+          social_output_mode: probability
+          social_task: "{task}"
+          coordinate_format: normalized
+          image_max_pixels: 200704
+          image_min_pixels: 200704
+          raise_api_errors: false
+      eval:
+        script: evaluation/evaluation-SG-subset.py
+        env: train
+        args:
+          pred_json: "{out}/predictions.jsonl"
+          output: "{out}/metrics.json"
+          threshold: 0.5
+
+runs:
+  - name: gf_gpt54
+    template: gf
+    vars: {model: openai/gpt-5.4}
+    steps: {infer: {args: {enable_reasoning: true, reasoning_effort: high, reasoning_exclude: true}}}
+  - name: gf_gemini31pro
+    template: gf
+    vars: {model: google/gemini-3.1-pro-preview}
+  - name: "sg_{model_key}_{task}"
+    template: sg
+    matrix:
+      model_key:
+        gpt54: {vars: {model: openai/gpt-5.4}}
+        gemini31pro: {vars: {model: google/gemini-3.1-pro-preview}}
+      task: {laeo: {}, lah: {}, sa: {}}
